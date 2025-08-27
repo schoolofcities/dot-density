@@ -50,7 +50,7 @@
     let basemapInverted = false;
     let loading = true;
 
-    const CSV_URL = `${base}/pp-to-10m-income-edit-2.csv`;
+    const CSV_URL = `${base}/pp-to-10m-income-edit-3.csv`;
     const gl = WebGLRenderingContext;
 
     // Function to create the point cloud layer
@@ -169,6 +169,7 @@
         map = new maplibregl.Map({
             container: "map",
             style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+            // style: "versatilescolorful.json",
             center: [-79.3559225, 43.7138077],
             zoom: initialZoom,
             pitch: 0,
@@ -239,7 +240,7 @@
                 ethnicity: row.ethnicity || "unknown",
                 age: row.age || "unknown",
                 income: row.income || "unknown",
-                journey_type: row.journey_type || "unknown",
+                journey_mode: row.journey_mode || "unknown",
                 commute_time: row.commute_time || "unknown",
                 immigration: row.immigration || "unknown",
             }));
@@ -385,8 +386,8 @@
                 </button>
 
                 <button
-                    class:active={currentField === "journey_type"}
-                    on:click={() => (currentField = "journey_type")}
+                    class:active={currentField === "journey_mode"}
+                    on:click={() => (currentField = "journey_mode")}
                 >
                     Commute Mode
                 </button>
@@ -400,7 +401,11 @@
 
             <div>
                 <p style="font-size: 0.8em; margin-bottom: 0;">
-                    1 dot = 10 people
+                    {#if currentField === "journey_mode" || currentField === "commute_time"}
+                        1 dot = 3 people*
+                    {:else}
+                        1 dot = 10 people
+                    {/if}
                 </p>
             </div>
 
@@ -414,12 +419,17 @@
                 {#if currentField === "age"}
                     <BarAge />
                 {/if}
-                {#if currentField === "journey_type"}
+                {#if currentField === "journey_mode"}
                     <BarTransportation />
                 {/if}
                 {#if currentField === "commute_time"}
                     <BarCommuteTime />
                 {/if}
+                            {#if currentField === "journey_mode" || currentField === "commute_time"}
+                <p style="font-size: 0.75em; margin-top: 12px; color: #555;">
+                    *Showing only the population that had a commute to work in 2021 (30%).
+                </p>
+            {/if}
                 {#if currentField === "people"}
                     <BarPeople />
                 {/if}
@@ -430,6 +440,7 @@
                     <BarImmigration />
                 {/if}
             </div>
+
 
             <h4 style="display: none;">Basemap</h4>
             <div class="field-buttons">
@@ -459,8 +470,8 @@
         <div class="info-block">
             <h3>Info</h3>
             <p>
-                This map shows a dot density map of the population of Toronto, Ontario, Canada as
-                collected by Statistics Canada for the <a
+                This map shows a dot density map of the population of Toronto,
+                Ontario, Canada as collected by Statistics Canada for the <a
                     href="https://www12.statcan.gc.ca/census-recensement/index-eng.cfm"
                     target="_blank">2021 Canadian Census</a
                 >.

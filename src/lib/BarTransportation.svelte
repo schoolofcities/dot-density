@@ -7,12 +7,12 @@
     let data = [];
 
     onMount(() => {
-        Papa.parse(`${base}/summary-journey_type.csv`, {
+        Papa.parse(`${base}/summary-journey_mode.csv`, {
             download: true,
             header: true,
             complete: (results) => {
                 data = results.data.map((row) => ({
-                    key: row.journey_type,
+                    key: row.journey_mode,
                     value: parseFloat(row.percentage),
                 }));
             },
@@ -20,16 +20,16 @@
     });
 
     const labels = {
-        c: "Car",
-        t: "Transit",
-        w: "Walk",
-        o: "Other",
-        b: "Bicycle",
-        n: "Non-working"
+        car: "Car",
+        public_transit: "Transit",
+        walked: "Walk",
+        other: "Other",
+        bicycle: "Bicycle",
+        no_journey: "No commute"
     };
 
     function getColor(key) {
-        const c = colorSchemes.journey_type[key] || colorSchemes.journey_type.default;
+        const c = colorSchemes.journey_mode[key] || colorSchemes.journey_mode.default;
         return `rgb(${c[0]},${c[1]},${c[2]})`;
     }
 </script>

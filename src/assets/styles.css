@@ -62,7 +62,7 @@ h4 {
 
 #map .maplibregl-canvas {
     filter: saturate(0.3) invert(0) brightness(1.02) contrast(1);
-    opacity: .5;
+    opacity: 0.5;
     /* transition: opacity 0.2s ease, filter 0.2s ease; */
 }
 
@@ -250,7 +250,7 @@ h4 {
 
 
 .point-size-control {
-    padding: 0 20px;
+    padding: 10px 20px 0;
 }
 
 .footer {
