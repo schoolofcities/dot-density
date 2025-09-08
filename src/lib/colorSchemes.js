@@ -20,12 +20,12 @@ export const colorSchemes = {
         m: [13, 83, 77], // mixed
         i: [109, 36, 122], // indigenous
         b: [0, 127, 163], // black
-        w: [191, 191, 191], // white
+        w: [180, 180, 180], // white
         o: [255, 255, 255, 0], // other
         unknown: [208, 209, 217, 0],
     },
     income: {
-        "no_income": [191, 191, 191],
+        "no_income": [180, 180, 180],
         "under_30k": [110, 77, 142],
         "30k_60k": [64, 144, 177],
         "60k_90k": [44, 99, 97],
@@ -34,7 +34,7 @@ export const colorSchemes = {
         "unknown": [208, 209, 217, 0],
     },
     immigration: {
-        non_immigrant: [191, 191, 191],
+        non_immigrant: [180, 180, 180],
         before_1990: [111, 199, 234],
         "1991_2000": [64, 144, 177],
         "2001_2010": [0, 161, 137],

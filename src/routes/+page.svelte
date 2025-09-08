@@ -1,7 +1,4 @@
 <script>
-    // TO DO
-    // use tiles for basemap, format labels and zooming on top of dots
-
     // Modules
     import { onMount } from "svelte";
     import { tweened } from "svelte/motion";
@@ -10,10 +7,14 @@
     import maplibregl from "maplibre-gl";
     import Papa from "papaparse";
     import { MapboxOverlay } from "@deck.gl/mapbox";
-    import { PointCloudLayer } from "@deck.gl/layers";
+    import { PointCloudLayer, TextLayer } from "@deck.gl/layers";
     import { colorSchemes } from "$lib/colorSchemes.js";
     import "maplibre-gl/dist/maplibre-gl.css";
     import "../assets/styles.css";
+
+    // Basemap layers
+    import basemapLayers from "$lib/basemapLayers.json";
+    import placeLabels from "$lib/placeLabels.json";
 
     // Components
     import Loading from "$lib/Loading.svelte";
@@ -35,11 +36,11 @@
 
     // Initialize variables
     let map;
-    let currentField = "ethnicity";
+    let currentField = "people";
     let deckOverlay;
     let pointData = [];
     let invertBasemap = true;
-    let showCanvas = true;
+    let currentZoom = 0;
     const heightMultiplierTween = tweened(0, {
         duration: 600,
         easing: cubicOut,
@@ -85,32 +86,80 @@
         });
     }
 
-    // Reactive statements
-    $: if (currentField && deckOverlay) {
-        updateLayer();
-    }
-    $: if (deckOverlay && pointData.length > 0) {
-        updateLayer();
-    }
-    $: if (heightMultiplier !== undefined && deckOverlay) {
-        updateLayer();
-    }
-    $: if (pointSize !== undefined && deckOverlay) {
-        updateLayer();
-    }
-    $: if (zoomFactor !== undefined && deckOverlay) {
-        updateLayer();
-    }
-    $: if (invertBasemap !== undefined && deckOverlay) {
-        updateLayer();
+    function createTextLayer() {
+        const isVisible = currentZoom >= 12 && currentZoom <= 14;
+
+        return new TextLayer({
+            id: "place-labels",
+            data: placeLabels,
+            visible: isVisible,
+            getPosition: (d) => [d.coordinates[0], d.coordinates[1], 100],
+            getText: (d) => {
+                const name = d.name.toUpperCase();
+                const maxLineLength = 12;
+                if (name.length > maxLineLength) {
+                    const idx = name.lastIndexOf(" ", maxLineLength);
+                    if (idx > 0) {
+                        return name.slice(0, idx) + "\n" + name.slice(idx + 1);
+                    }
+                    return (
+                        name.slice(0, maxLineLength) +
+                        "\n" +
+                        name.slice(maxLineLength)
+                    );
+                }
+                return name;
+            },
+            getSize: (d) => 13,
+            getColor: invertBasemap ? [0, 0, 0, 100] : [240, 240, 240, 100],
+            getTextAnchor: "middle",
+            getAlignmentBaseline: "center",
+            fontFamily: "Open Sans Regular, sans-serif",
+            sizeScale: 1,
+            sizeUnits: "pixels",
+            background: false,
+            fontSettings: {
+                sdf: true,
+            },
+            outlineWidth: 3,
+            outlineColor: invertBasemap ? [255, 255, 255, 100] : [0, 0, 0, 100],
+            updateTriggers: {
+                getColor: [invertBasemap],
+                visible: [currentZoom],
+            },
+        });
     }
 
-    // Function to update the layer when currentField changes
-    function updateLayer() {
+    // Reactive statements
+    $: if (currentField && deckOverlay) {
+        updateLayers();
+    }
+    $: if (deckOverlay && pointData.length > 0) {
+        updateLayers();
+    }
+    $: if (heightMultiplier !== undefined && deckOverlay) {
+        updateLayers();
+    }
+    $: if (pointSize !== undefined && deckOverlay) {
+        updateLayers();
+    }
+    $: if (zoomFactor !== undefined && deckOverlay) {
+        updateLayers();
+    }
+    $: if (invertBasemap !== undefined && deckOverlay) {
+        updateLayers();
+    }
+    $: if (currentZoom !== undefined && deckOverlay) {
+        updateLayers();
+    }
+
+    // Function to update layers when properties change
+    function updateLayers() {
         if (deckOverlay && pointData.length > 0) {
-            const newLayer = createPointCloudLayer();
+            const layers = [createPointCloudLayer(), createTextLayer()];
+
             deckOverlay.setProps({
-                layers: [newLayer],
+                layers: layers,
             });
         }
     }
@@ -168,12 +217,27 @@
 
         map = new maplibregl.Map({
             container: "map",
-            style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
-            // style: "versatilescolorful.json",
+            style: {
+                version: 8,
+                glyphs: "https://schoolofcities.github.io/fonts/fonts/{fontstack}/{range}.pbf",
+                sources: {
+                    osm: {
+                        type: "vector",
+                        tiles: [
+                            "https://vector.openstreetmap.org/shortbread_v1/{z}/{x}/{y}.mvt",
+                        ],
+                    },
+                },
+                layers: basemapLayers,
+            },
             center: [-79.3559225, 43.7138077],
             zoom: initialZoom,
             pitch: 0,
             maxPitch: 80,
+            maxBounds: [
+                [-80.1, 43.3],
+                [-78.5, 44.1],
+            ],
             bearing: -17,
         });
 
@@ -182,9 +246,9 @@
         if (width < 400) {
             pointSize = 0.35;
         } else if (width < 800) {
-            pointSize = 0.45;
+            pointSize = 0.35;
         } else {
-            pointSize = 0.6;
+            pointSize = 0.5;
         }
 
         map.on("load", async () => {
@@ -193,8 +257,9 @@
                 console.log("Map div width:", mapDiv.offsetWidth, "px");
             }
 
-            // Initialize the point cloud layer
+            // Initialize layers
             const pointCloudLayer = createPointCloudLayer();
+            const textLayer = createTextLayer();
 
             // Place custom buttons inside map div
             const btn = document.querySelector(".invert-btn");
@@ -245,20 +310,23 @@
                 immigration: row.immigration || "unknown",
             }));
 
-            // Add point cloud layer
+            // Add deck overlay with both layers
             deckOverlay = new MapboxOverlay({
-                layers: [pointCloudLayer],
+                layers: [pointCloudLayer, textLayer],
             });
             map.addControl(deckOverlay);
 
-            // Initialize zoom factor
+            // Initialize zoom factor and current zoom
             zoomFactor = calculateZoomFactor(map.getZoom());
+            currentZoom = map.getZoom();
 
             map.on("zoom", () => {
                 const newZoomFactor = calculateZoomFactor(map.getZoom());
                 if (Math.abs(newZoomFactor - zoomFactor) > 0.01) {
                     zoomFactor = newZoomFactor;
                 }
+                // Update current zoom for text layer visibility
+                currentZoom = map.getZoom();
             });
 
             // Log map position changes
@@ -425,11 +493,14 @@
                 {#if currentField === "commute_time"}
                     <BarCommuteTime />
                 {/if}
-                            {#if currentField === "journey_mode" || currentField === "commute_time"}
-                <p style="font-size: 0.75em; margin-top: 12px; color: #555;">
-                    *Showing only the population that had a commute to work in 2021 (30%).
-                </p>
-            {/if}
+                {#if currentField === "journey_mode" || currentField === "commute_time"}
+                    <p
+                        style="font-size: 0.75em; margin-top: 12px; color: #555;"
+                    >
+                        *Showing only the population that had a commute to work
+                        in 2021 (30%).
+                    </p>
+                {/if}
                 {#if currentField === "people"}
                     <BarPeople />
                 {/if}
@@ -441,7 +512,6 @@
                 {/if}
             </div>
 
-
             <h4 style="display: none;">Basemap</h4>
             <div class="field-buttons">
                 <button
@@ -451,14 +521,6 @@
                     style="display: none;"
                 >
                     {invertBasemap ? "Light" : "Dark"}
-                </button>
-                <button
-                    class="basemap-btn toggle-btn"
-                    class:active={!showCanvas}
-                    on:click={() => (showCanvas = !showCanvas)}
-                    style="display: none;"
-                >
-                    {showCanvas ? "On" : "Off"}
                 </button>
             </div>
         </div>
@@ -470,8 +532,8 @@
         <div class="info-block">
             <h3>Info</h3>
             <p>
-                This map shows a dot density map of the population of Toronto,
-                Ontario, Canada as collected by Statistics Canada for the <a
+                Dot density map of Toronto, Ontario, Canada. Population data as
+                collected by Statistics Canada for the <a
                     href="https://www12.statcan.gc.ca/census-recensement/index-eng.cfm"
                     target="_blank">2021 Canadian Census</a
                 >.
@@ -526,7 +588,7 @@
                     >Jeff Allen</a
                 >
 
-                | August 2025
+                | September 2025
             </p>
         </div>
     </div>
@@ -545,7 +607,6 @@
 <div
     id="map"
     class:invert-basemap={!invertBasemap}
-    class:hide-canvas={!showCanvas}
     style="position: relative;"
 >
     {#if loading}
