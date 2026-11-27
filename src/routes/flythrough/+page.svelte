@@ -12,7 +12,7 @@
     import "maplibre-gl/dist/maplibre-gl.css";
     import "../../assets/styles.css"; // needed for the .invert-basemap dark mode
 
-    import basemapLayers from "$lib/basemapLayers.json";
+    import basemapLayers from "$lib/basemapLayersFly.json";
     import placeLabels from "$lib/placeLabels.json";
 
     // ---------- Settings ----------
@@ -21,7 +21,7 @@
 
     const DARK_MODE = true;
     const POINT_SIZE = 0.4; // set this to your PointSizeSlider's minimum
-    const SHOW_PLACE_LABELS = true; // place-name labels drawn on the data
+    const SHOW_PLACE_LABELS = false; // place-name labels drawn on the data
     const FIELD = "people"; // which colour scheme to use
 
     const TOUR_SPEED = 1000; // metres per second along the ground
