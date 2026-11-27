@@ -100,6 +100,24 @@ h4 {
     color: black;
 }
 
+.spin-btn {
+    position: absolute;
+    top: 225px;
+    right: 8px;
+    width: 33px;
+    height: 33px;
+    background: rgba(255, 255, 255, 1);
+    border: 2px solid rgba(204, 204, 204, 0.7);
+    border-radius: 5px;
+    cursor: pointer;
+    z-index: 1000;
+    color: black;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
 #map.hide-canvas .maplibregl-canvas {
     opacity: 0;
 }
