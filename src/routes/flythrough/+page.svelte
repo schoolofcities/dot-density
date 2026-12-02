@@ -3,6 +3,7 @@
     // Lives at src/routes/flythrough/+page.svelte  →  /flythrough
 
     import { onMount, onDestroy } from "svelte";
+    import { fade } from "svelte/transition";
     import { base } from "$app/paths";
     import maplibregl from "maplibre-gl";
     import Papa from "papaparse";
@@ -298,6 +299,15 @@
     on:dblclick={enterFullscreen}
 ></div>
 
+<!-- Same look as $lib/Loading.svelte, but white and with no background.
+     Kept outside #map so it isn't hidden by the map's fade-in or given MapLibre's font. -->
+{#if !ready}
+    <div class="fly-loading" out:fade={{ duration: 600 }}>
+        <div class="fly-loading-circle"></div>
+        <div class="fly-loading-message">Loading data...</div>
+    </div>
+{/if}
+
 <style>
     :global(html),
     :global(body) {
@@ -324,6 +334,35 @@
 
     #map.flythrough-map.ready {
         opacity: 1;
+    }
+
+    /* ---------- Loading indicator (white on the black screen) ---------- */
+    .fly-loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+        pointer-events: none;
+        background: none;
+    }
+
+    .fly-loading-circle {
+        width: 32px;
+        height: 32px;
+        border: 1.5px solid #fff;
+        border-radius: 50%;
+        margin-bottom: 16px;
+    }
+
+    .fly-loading-message {
+        color: #fff;
+        font-family: "Open Sans", sans-serif;
+        font-size: 1em;
+        letter-spacing: 0.05em;
+        text-align: center;
     }
 
     /* Belt and braces: no MapLibre UI of any kind */
